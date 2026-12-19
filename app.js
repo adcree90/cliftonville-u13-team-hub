@@ -53,13 +53,16 @@ function render(){
     <h3>Next fixture</h3>${next?matchHtml(next):'<p class="muted">No upcoming fixture entered.</p>'}
     <h3>Top scorer</h3><p>${top?`${esc(top.name)} · ${top.goals} goals · ${top.assists} assists`:'No stats entered yet.'}</p>`;
   $('#tab-fixtures').innerHTML=`<h2>Fixtures and results</h2>`+state.matches.map(matchHtml).join('');
-  $('#tab-squad').innerHTML=`<h2>Squad</h2><table><tr><th>#</th><th>Player</th><th>Position</th><th>Status</th></tr>${state.players.map(p=>`<tr><td>${p.shirt_number??''}</td><td>${esc(p.name)}</td><td>${esc(p.position||'')}</td><td>${p.active?'Active':'Inactive'}</td></tr>`).join('')}</table>`;
-  $('#tab-stats').innerHTML=`<h2>Player stats</h2><table><tr><th>Player</th><th>Apps</th><th>Starts</th><th>Mins</th><th>G</th><th>A</th><th>Saves</th><th>CS</th><th>POTM</th></tr>${stats().map(s=>`<tr><td>${esc(s.name)}</td><td>${s.apps}</td><td>${s.starts}</td><td>${s.minutes}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.saves}</td><td>${s.clean}</td><td>${s.potm}</td></tr>`).join('')}</table>`;
-  $('#tab-table').innerHTML=`<h2>League table</h2><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${state.table.map(r=>`<tr class="${r.is_cliftonville?'cliftonville':''}"><td>${r.position}</td><td>${esc(r.team_name)}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.goals_for}</td><td>${r.goals_against}</td><td>${r.goals_for-r.goals_against}</td><td>${r.points}</td><td>${esc(r.form||'')}</td></tr>`).join('')}</table>`;
+  $('#tab-squad').innerHTML=`<h2>Squad</h2><div class="tableWrap"><table><tr><th>#</th><th>Player</th><th>Position</th><th>Status</th></tr>${state.players.map(p=>`<tr><td>${p.shirt_number??''}</td><td>${esc(p.name)}</td><td>${esc(p.position||'')}</td><td>${p.active?'Active':'Inactive'}</td></tr>`).join('')}</table></div>`;
+  $('#tab-stats').innerHTML=`<h2>Player stats</h2><div class="tableWrap"><table><tr><th>Player</th><th>Apps</th><th>Starts</th><th>Mins</th><th>G</th><th>A</th><th>Saves</th><th>CS</th><th>POTM</th></tr>${stats().map(s=>`<tr><td>${esc(s.name)}</td><td>${s.apps}</td><td>${s.starts}</td><td>${s.minutes}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.saves}</td><td>${s.clean}</td><td>${s.potm}</td></tr>`).join('')}</table></div>`;
+  $('#tab-table').innerHTML=`<h2>League table</h2><div class="tableWrap"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${state.table.map(r=>`<tr class="${r.is_cliftonville?'cliftonville':''}"><td>${r.position}</td><td>${esc(r.team_name)}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.goals_for}</td><td>${r.goals_against}</td><td>${r.goals_for-r.goals_against}</td><td>${r.points}</td><td>${esc(r.form||'')}</td></tr>`).join('')}</table></div>`;
   $('#entryMatch').innerHTML=state.matches.map(m=>`<option value="${m.id}">${esc(matchLabel(m))}</option>`).join('');
   $('#entryPlayer').innerHTML=state.players.filter(p=>p.active).map(p=>`<option value="${p.id}">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</option>`).join('');
+  const pick=$('#playerPick'); const current=pick.value;
+  pick.innerHTML='<option value="">New player</option>'+state.players.map(p=>`<option value="${p.id}">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</option>`).join('');
+  pick.value=[...pick.options].some(o=>o.value===current)?current:'';
   document.querySelectorAll('#tab-admin form button').forEach(b=>b.disabled=!canEdit());
-  $('#adminMsg').textContent=canEdit()?'You can add records here. Editing existing records can be done in Supabase Table Editor, or extend these forms.':'View-only account. Ask an admin to make you an editor to add records.';
+  $('#adminMsg').textContent=canEdit()?'Pick an existing player to edit them, or leave it on New player to add one. Team-sheet entries update automatically when you save the same match and player again.':'View-only account. Ask an admin to make you an editor to add records.';
 }
 function matchHtml(m){
   const entries=state.entries.filter(e=>e.match_id===m.id);
@@ -80,12 +83,16 @@ $('#signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut();await ref
 function formData(form){const o=Object.fromEntries(new FormData(form).entries());for(const k in o){if(o[k]==='')o[k]=null;if(['shirt_number','home_score','away_score','minutes','goals','assists','saves','position','played','wins','draws','losses','goals_for','goals_against','points'].includes(k)&&o[k]!=null)o[k]=Number(o[k]);}return o;}
 async function insert(table,form){if(!canEdit())return alert('View-only account');const data=formData(form);
   if(table==='match_entries'){data.clean_sheet=form.clean_sheet.checked;data.player_of_match=form.player_of_match.checked;}
-  if(table==='league_table'){data.is_cliftonville=form.is_cliftonville.checked;}
   const {error}=await supabaseClient.from(table).upsert(data, table==='match_entries'?{onConflict:'match_id,player_id'}:undefined);
   $('#adminMsg').textContent=error?error.message:'Saved.';if(!error){form.reset();await loadAll();}}
-$('#playerForm').onsubmit=e=>{e.preventDefault();insert('players',e.target);};
+$('#playerPick').onchange=e=>{const p=state.players.find(x=>x.id===e.target.value);const f=$('#playerForm');
+  f.name.value=p?p.name:'';f.shirt_number.value=p?(p.shirt_number??''):'';f.position.value=p?(p.position||''):'';f.notes.value=p?(p.notes||''):'';};
+$('#playerForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return alert('View-only account');
+  const data=formData(e.target);const id=$('#playerPick').value;
+  const q=id?supabaseClient.from('players').update(data).eq('id',id):supabaseClient.from('players').insert(data);
+  const {error}=await q;$('#adminMsg').textContent=error?error.message:(id?'Player updated.':'Player added.');
+  if(!error){await loadAll();$('#playerPick').value=id;}};
 $('#matchForm').onsubmit=e=>{e.preventDefault();insert('matches',e.target);};
 $('#entryForm').onsubmit=e=>{e.preventDefault();insert('match_entries',e.target);};
-$('#tableForm').onsubmit=e=>{e.preventDefault();insert('league_table',e.target);};
 supabaseClient.auth.onAuthStateChange(()=>refreshAuth());
 refreshAuth().catch(e=>{$('#authMsg').textContent='Check config.js and Supabase setup: '+e.message;});

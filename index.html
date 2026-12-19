@@ -47,7 +47,8 @@
       <section id="tab-admin" class="tab hidden">
         <div class="grid">
           <form id="playerForm" class="card">
-            <h2>Add player</h2>
+            <h2>Add or edit player</h2>
+            <label>Existing player <select id="playerPick"><option value="">New player</option></select></label>
             <label>Name <input name="name" required></label>
             <label>Shirt number <input name="shirt_number" type="number" min="1" max="99"></label>
             <label>Position <input name="position" placeholder="GK, CB, CM, FWD"></label>
@@ -80,16 +81,6 @@
             <label class="check"><input name="player_of_match" type="checkbox"> Player of the match</label>
             <label>Notes <textarea name="notes" rows="2"></textarea></label>
             <button>Save entry</button>
-          </form>
-          <form id="tableForm" class="card">
-            <h2>Add league-table row</h2>
-            <label>Position <input name="position" type="number" required></label>
-            <label>Team <input name="team_name" required></label>
-            <div class="row"><label>P <input name="played" type="number" value="0"></label><label>W <input name="wins" type="number" value="0"></label><label>D <input name="draws" type="number" value="0"></label><label>L <input name="losses" type="number" value="0"></label></div>
-            <div class="row"><label>GF <input name="goals_for" type="number" value="0"></label><label>GA <input name="goals_against" type="number" value="0"></label><label>Pts <input name="points" type="number" value="0"></label></div>
-            <label>Form <input name="form" placeholder="WWDLW"></label>
-            <label class="check"><input name="is_cliftonville" type="checkbox"> Cliftonville</label>
-            <button>Save table row</button>
           </form>
         </div>
         <p id="adminMsg" class="muted"></p>
