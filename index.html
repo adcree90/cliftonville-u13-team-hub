@@ -26,10 +26,9 @@
         <label>Password <input id="password" type="password" required autocomplete="current-password"></label>
         <div class="row">
           <button type="submit">Sign in</button>
-          <button type="button" id="signUpBtn" class="secondary">Create account</button>
           <button type="button" id="resetBtn" class="secondary">Forgot password</button>
         </div>
-        <p id="authMsg" class="muted"></p>
+        <p id="authMsg" class="muted">Access is invite only. Ask Adam for an invitation.</p>
       </form>
     </section>
     <section id="app" class="hidden">
@@ -91,6 +90,15 @@
       <section id="tab-profile" class="tab card hidden">
         <h2>Profile</h2>
         <p id="profileLine" class="muted"></p>
+        <form id="inviteForm" class="hidden">
+          <h3>Invite someone</h3>
+          <p class="muted">Add their email and choose edit or view only. The invitation email is then sent from Supabase, and their role is applied automatically when they join.</p>
+          <label>Email <input name="email" type="email" required></label>
+          <label>Permission <select name="role"><option value="editor">Can edit</option><option value="viewer">View only</option><option value="admin">Admin</option></select></label>
+          <button>Save invitation</button>
+          <p id="inviteMsg" class="muted"></p>
+          <div id="inviteList"></div>
+        </form>
         <form id="passwordForm">
           <h3>Change password</h3>
           <label>New password <input id="newPassword" type="password" required minlength="6" autocomplete="new-password"></label>

@@ -29,6 +29,8 @@ async function refreshAuth(){
   state.profile=data;
   $('#userLine').textContent = `${state.user.email} · ${data?.role || 'viewer'}${canEdit()?' · can edit':' · view only'}`;
   $('#profileLine').textContent=`Signed in as ${state.user.email} · role: ${data?.role || 'viewer'}`;
+  $('#inviteForm').classList.toggle('hidden',data?.role!=='admin');
+  if(data?.role==='admin') loadInvites();
   await loadAll();
 }
 function playerName(id){ return state.players.find(p=>p.id===id)?.name || 'Unknown'; }
@@ -114,7 +116,6 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden')); $('#tab-'+b.dataset.tab).classList.remove('hidden');
 });
 $('#authForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$('#email').value,password:$('#password').value});$('#authMsg').textContent=error?error.message:'Signed in.';await refreshAuth();};
-$('#signUpBtn').onclick=async()=>{const {error}=await supabaseClient.auth.signUp({email:$('#email').value,password:$('#password').value});$('#authMsg').textContent=error?error.message:'Account created. Check email if confirmation is required, then sign in.';};
 $('#resetBtn').onclick=async()=>{const email=$('#email').value.trim();
   if(!email){$('#authMsg').textContent='Type your email address first, then tap Forgot password.';return;}
   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
@@ -123,6 +124,16 @@ $('#passwordForm').onsubmit=async e=>{e.preventDefault();
   const {error}=await supabaseClient.auth.updateUser({password:$('#newPassword').value});
   $('#passwordMsg').textContent=error?error.message:'Password saved. Use it next time you sign in.';
   if(!error){$('#newPassword').value='';}};
+async function loadInvites(){
+  const {data,error}=await supabaseClient.from('invites').select('*').order('created_at',{ascending:false});
+  $('#inviteList').innerHTML=error?`<p class="muted">${esc(error.message)}</p>`:
+    (data.length?'<h4>Invitations</h4>'+data.map(i=>`<p>${esc(i.email)} · ${i.role==='editor'?'can edit':i.role}</p>`).join(''):'<p class="muted">No invitations yet.</p>');
+}
+$('#inviteForm').onsubmit=async e=>{e.preventDefault();
+  const fd=new FormData(e.target);
+  const {error}=await supabaseClient.from('invites').upsert({email:String(fd.get('email')).trim().toLowerCase(),role:fd.get('role'),invited_by:state.user.email});
+  $('#inviteMsg').textContent=error?error.message:'Invitation saved. Tell Pax to send the invitation email, or send it from Supabase Authentication, Users, Invite user.';
+  if(!error){e.target.reset();loadInvites();}};
 function showProfile(){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='profile'));document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));$('#tab-profile').classList.remove('hidden');$('#passwordMsg').textContent='Set your new password here.';}
 if(new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'){setTimeout(showProfile,800);}
 $('#signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut();await refreshAuth();};
