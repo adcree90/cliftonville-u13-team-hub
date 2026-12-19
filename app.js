@@ -67,28 +67,38 @@ function render(){
   document.querySelectorAll('#tab-admin form button').forEach(b=>b.disabled=!canEdit());
   $('#adminMsg').textContent=canEdit()?'Pick an existing player to edit them, or leave it on New player to add one. Team-sheet entries update automatically when you save the same match and player again.':'View-only account. Ask an admin to make you an editor to add records.';
 }
+function playerOptions(selected){
+  return '<option value="">Choose player</option>'+state.players.filter(p=>p.active).map(p=>`<option value="${p.id}"${p.id===selected?' selected':''}>${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</option>`).join('');
+}
+function sheetSlot(role,e){
+  const p=state.players.find(x=>x.id===e?.player_id);
+  return `<div class="slot" data-role="${role}">
+    <div class="slotTop">
+      <select name="player_id" aria-label="Player">${playerOptions(e?.player_id||'')}</select>
+      <input name="position_played" placeholder="Pos" value="${esc(e?.position_played||p?.position||'')}" aria-label="Position">
+      ${role==='sub'?'<button type="button" class="removeSub" aria-label="Remove sub">Remove</button>':''}
+    </div>
+    <div class="slotStats">
+      <label>Mins<input name="minutes" type="number" min="0" value="${e?.minutes??''}"></label>
+      <label>G<input name="goals" type="number" min="0" value="${e?.goals??0}"></label>
+      <label>A<input name="assists" type="number" min="0" value="${e?.assists??0}"></label>
+      <label>Saves<input name="saves" type="number" min="0" value="${e?.saves??''}"></label>
+      <label class="check"><input name="clean_sheet" type="checkbox"${e?.clean_sheet?' checked':''}> CS</label>
+      <label class="check"><input name="player_of_match" type="checkbox"${e?.player_of_match?' checked':''}> POTM</label>
+      ${role==='sub'?`<label class="check"><input name="unused" type="checkbox"${e?.role==='unused_sub'?' checked':''}> Unused</label>`:''}
+    </div>
+  </div>`;
+}
 function renderTeamSheet(){
   const matchId=$('#entryMatch').value; const box=$('#teamSheetRows'); if(!box) return;
-  box.innerHTML=state.players.filter(p=>p.active).map(p=>{
-    const e=state.entries.find(x=>x.match_id===matchId&&x.player_id===p.id);
-    const sel=v=>e&&e.role===v?' selected':'';
-    return `<div class="sheetRow" data-player="${p.id}">
-      <div class="sheetName">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</div>
-      <div class="sheetGrid">
-        <label>Role <select name="role"><option value="">Not in squad</option><option value="starter"${sel('starter')}>Starter</option><option value="sub"${sel('sub')}>Sub</option><option value="unused_sub"${sel('unused_sub')}>Unused sub</option></select></label>
-        <label>Position <input name="position_played" value="${esc(e?.position_played||p.position||'')}"></label>
-      </div>
-      <div class="row">
-        <label>Mins <input name="minutes" type="number" min="0" value="${e?.minutes??''}"></label>
-        <label>Goals <input name="goals" type="number" min="0" value="${e?.goals??0}"></label>
-        <label>Assists <input name="assists" type="number" min="0" value="${e?.assists??0}"></label>
-        <label>Saves <input name="saves" type="number" min="0" value="${e?.saves??''}"></label>
-      </div>
-      <div class="row">
-        <label class="check"><input name="clean_sheet" type="checkbox"${e?.clean_sheet?' checked':''}> Clean sheet</label>
-        <label class="check"><input name="player_of_match" type="checkbox"${e?.player_of_match?' checked':''}> Player of the match</label>
-      </div>
-    </div>`;}).join('');
+  const entries=state.entries.filter(x=>x.match_id===matchId);
+  const starters=entries.filter(e=>e.role==='starter');
+  const subs=entries.filter(e=>e.role!=='starter');
+  let html='<h3>Starting 9</h3>';
+  for(let i=0;i<9;i++) html+=sheetSlot('starter',starters[i]);
+  html+='<h3>Subs</h3><div id="subSlots">'+subs.map(e=>sheetSlot('sub',e)).join('')+'</div>';
+  box.innerHTML=html;
+  box.querySelectorAll('.removeSub').forEach(b=>b.onclick=()=>b.closest('.slot').remove());
 }
 function matchHtml(m){
   const entries=state.entries.filter(e=>e.match_id===m.id);
@@ -130,19 +140,26 @@ $('#playerForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return aler
   if(!error){await loadAll();$('#playerPick').value=id;}};
 $('#matchForm').onsubmit=e=>{e.preventDefault();insert('matches',e.target);};
 $('#entryMatch').onchange=renderTeamSheet;
+$('#addSubBtn').onclick=()=>{const d=document.createElement('div');d.innerHTML=sheetSlot('sub',null);
+  const slot=d.firstElementChild;$('#subSlots').appendChild(slot);
+  slot.querySelector('.removeSub').onclick=()=>slot.remove();};
 $('#entryForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return alert('View-only account');
-  const matchId=$('#entryMatch').value; const rows=[...document.querySelectorAll('.sheetRow')];
-  const keep=[],remove=[];
-  for(const r of rows){const role=r.querySelector('[name=role]').value;const pid=r.dataset.player;
-    if(!role){remove.push(pid);continue;}
-    const num=n=>{const v=r.querySelector(`[name=${n}]`).value;return v===''?null:Number(v);};
-    keep.push({match_id:matchId,player_id:pid,role,position_played:r.querySelector('[name=position_played]').value||null,
+  const matchId=$('#entryMatch').value; const slots=[...document.querySelectorAll('.slot')];
+  const keep=[]; const seen=new Set();
+  for(const s of slots){const pid=s.querySelector('[name=player_id]').value; if(!pid) continue;
+    if(seen.has(pid)){$('#sheetMsg').textContent='A player is picked twice. Remove the duplicate, then save again.';return;}
+    seen.add(pid);
+    const num=n=>{const v=s.querySelector(`[name=${n}]`).value;return v===''?null:Number(v);};
+    const role=s.dataset.role==='starter'?'starter':(s.querySelector('[name=unused]').checked?'unused_sub':'sub');
+    keep.push({match_id:matchId,player_id:pid,role,
+      position_played:s.querySelector('[name=position_played]').value||null,
       minutes:num('minutes'),goals:num('goals')??0,assists:num('assists')??0,saves:num('saves'),
-      clean_sheet:r.querySelector('[name=clean_sheet]').checked,player_of_match:r.querySelector('[name=player_of_match]').checked});}
+      clean_sheet:s.querySelector('[name=clean_sheet]').checked,
+      player_of_match:s.querySelector('[name=player_of_match]').checked});}
   let error=null;
-  if(keep.length){({error}=await supabaseClient.from('match_entries').upsert(keep,{onConflict:'match_id,player_id'}));}
-  if(!error&&remove.length){({error}=await supabaseClient.from('match_entries').delete().eq('match_id',matchId).in('player_id',remove));}
-  $('#sheetMsg').textContent=error?error.message:`Team sheet saved. ${keep.length} players on the sheet.`;
+  ({error}=await supabaseClient.from('match_entries').delete().eq('match_id',matchId));
+  if(!error&&keep.length){({error}=await supabaseClient.from('match_entries').insert(keep));}
+  $('#sheetMsg').textContent=error?error.message:`Team sheet saved. ${keep.filter(k=>k.role==='starter').length} starters, ${keep.filter(k=>k.role!=='starter').length} subs.`;
   if(!error){await loadAll();$('#entryMatch').value=matchId;renderTeamSheet();}};
 supabaseClient.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){showProfile();}refreshAuth();});
 refreshAuth().catch(e=>{$('#authMsg').textContent='Check config.js and Supabase setup: '+e.message;});

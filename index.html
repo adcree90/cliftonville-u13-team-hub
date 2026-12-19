@@ -51,9 +51,10 @@
       <section id="tab-sheets" class="tab card hidden">
           <form id="entryForm" >
             <h2>Team sheet</h2>
-            <p class="muted adminIntro">Pick a match, then set each player. Leave a player on Not in squad to keep them off the sheet. Saving updates the whole sheet.</p>
+            <p class="muted adminIntro">Pick a match, choose the starting 9, add any subs, then fill in stats beside each player.</p>
             <label>Match <select id="entryMatch" required></select></label>
             <div id="teamSheetRows"></div>
+            <button type="button" id="addSubBtn" class="secondary">Add a sub</button>
             <button>Save team sheet</button>
           </form>
         <p id="sheetMsg" class="muted"></p>
