@@ -26,6 +26,7 @@
         <div class="row">
           <button type="submit">Sign in</button>
           <button type="button" id="signUpBtn" class="secondary">Create account</button>
+          <button type="button" id="resetBtn" class="secondary">Forgot password</button>
         </div>
         <p id="authMsg" class="muted"></p>
       </form>
@@ -39,6 +40,14 @@
         <button data-tab="table">League Table</button>
         <button data-tab="admin">Add / Edit</button>
       </nav>
+      <section id="passwordCard" class="card hidden">
+        <h2>Set a new password</h2>
+        <form id="passwordForm">
+          <label>New password <input id="newPassword" type="password" required minlength="6" autocomplete="new-password"></label>
+          <button>Save new password</button>
+          <p id="passwordMsg" class="muted"></p>
+        </form>
+      </section>
       <section id="tab-overview" class="tab card"></section>
       <section id="tab-fixtures" class="tab card hidden"></section>
       <section id="tab-squad" class="tab card hidden"></section>

@@ -104,6 +104,15 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 });
 $('#authForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$('#email').value,password:$('#password').value});$('#authMsg').textContent=error?error.message:'Signed in.';await refreshAuth();};
 $('#signUpBtn').onclick=async()=>{const {error}=await supabaseClient.auth.signUp({email:$('#email').value,password:$('#password').value});$('#authMsg').textContent=error?error.message:'Account created. Check email if confirmation is required, then sign in.';};
+$('#resetBtn').onclick=async()=>{const email=$('#email').value.trim();
+  if(!email){$('#authMsg').textContent='Type your email address first, then tap Forgot password.';return;}
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  $('#authMsg').textContent=error?error.message:'Password reset email sent. Open the link in that email to set a new password.';};
+$('#passwordForm').onsubmit=async e=>{e.preventDefault();
+  const {error}=await supabaseClient.auth.updateUser({password:$('#newPassword').value});
+  $('#passwordMsg').textContent=error?error.message:'Password saved. You are signed in.';
+  if(!error){$('#passwordCard').classList.add('hidden');await refreshAuth();}};
+if(new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'){$('#passwordCard').classList.remove('hidden');}
 $('#signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut();await refreshAuth();};
 function formData(form){const o=Object.fromEntries(new FormData(form).entries());for(const k in o){if(o[k]==='')o[k]=null;if(['shirt_number','home_score','away_score','minutes','goals','assists','saves','position','played','wins','draws','losses','goals_for','goals_against','points'].includes(k)&&o[k]!=null)o[k]=Number(o[k]);}return o;}
 async function insert(table,form){if(!canEdit())return alert('View-only account');const data=formData(form);
@@ -133,5 +142,5 @@ $('#entryForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return alert
   if(!error&&remove.length){({error}=await supabaseClient.from('match_entries').delete().eq('match_id',matchId).in('player_id',remove));}
   $('#adminMsg').textContent=error?error.message:`Team sheet saved. ${keep.length} players on the sheet.`;
   if(!error){await loadAll();$('#entryMatch').value=matchId;renderTeamSheet();}};
-supabaseClient.auth.onAuthStateChange(()=>refreshAuth());
+supabaseClient.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('#passwordCard').classList.remove('hidden');}refreshAuth();});
 refreshAuth().catch(e=>{$('#authMsg').textContent='Check config.js and Supabase setup: '+e.message;});
