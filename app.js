@@ -28,6 +28,7 @@ async function refreshAuth(){
   const {data} = await supabaseClient.from('profiles').select('*').eq('id',state.user.id).single();
   state.profile=data;
   $('#userLine').textContent = `${state.user.email} · ${data?.role || 'viewer'}${canEdit()?' · can edit':' · view only'}`;
+  $('#profileLine').textContent=`Signed in as ${state.user.email} · role: ${data?.role || 'viewer'}`;
   await loadAll();
 }
 function playerName(id){ return state.players.find(p=>p.id===id)?.name || 'Unknown'; }
@@ -73,7 +74,7 @@ function renderTeamSheet(){
     const sel=v=>e&&e.role===v?' selected':'';
     return `<div class="sheetRow" data-player="${p.id}">
       <div class="sheetName">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</div>
-      <div class="row">
+      <div class="sheetGrid">
         <label>Role <select name="role"><option value="">Not in squad</option><option value="starter"${sel('starter')}>Starter</option><option value="sub"${sel('sub')}>Sub</option><option value="unused_sub"${sel('unused_sub')}>Unused sub</option></select></label>
         <label>Position <input name="position_played" value="${esc(e?.position_played||p.position||'')}"></label>
       </div>
@@ -110,9 +111,10 @@ $('#resetBtn').onclick=async()=>{const email=$('#email').value.trim();
   $('#authMsg').textContent=error?error.message:'Password reset email sent. Open the link in that email to set a new password.';};
 $('#passwordForm').onsubmit=async e=>{e.preventDefault();
   const {error}=await supabaseClient.auth.updateUser({password:$('#newPassword').value});
-  $('#passwordMsg').textContent=error?error.message:'Password saved. You are signed in.';
-  if(!error){$('#passwordCard').classList.add('hidden');await refreshAuth();}};
-if(new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'){$('#passwordCard').classList.remove('hidden');}
+  $('#passwordMsg').textContent=error?error.message:'Password saved. Use it next time you sign in.';
+  if(!error){$('#newPassword').value='';}};
+function showProfile(){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='profile'));document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));$('#tab-profile').classList.remove('hidden');$('#passwordMsg').textContent='Set your new password here.';}
+if(new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'){setTimeout(showProfile,800);}
 $('#signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut();await refreshAuth();};
 function formData(form){const o=Object.fromEntries(new FormData(form).entries());for(const k in o){if(o[k]==='')o[k]=null;if(['shirt_number','home_score','away_score','minutes','goals','assists','saves','position','played','wins','draws','losses','goals_for','goals_against','points'].includes(k)&&o[k]!=null)o[k]=Number(o[k]);}return o;}
 async function insert(table,form){if(!canEdit())return alert('View-only account');const data=formData(form);
@@ -140,7 +142,7 @@ $('#entryForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return alert
   let error=null;
   if(keep.length){({error}=await supabaseClient.from('match_entries').upsert(keep,{onConflict:'match_id,player_id'}));}
   if(!error&&remove.length){({error}=await supabaseClient.from('match_entries').delete().eq('match_id',matchId).in('player_id',remove));}
-  $('#adminMsg').textContent=error?error.message:`Team sheet saved. ${keep.length} players on the sheet.`;
+  $('#sheetMsg').textContent=error?error.message:`Team sheet saved. ${keep.length} players on the sheet.`;
   if(!error){await loadAll();$('#entryMatch').value=matchId;renderTeamSheet();}};
-supabaseClient.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){$('#passwordCard').classList.remove('hidden');}refreshAuth();});
+supabaseClient.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){showProfile();}refreshAuth();});
 refreshAuth().catch(e=>{$('#authMsg').textContent='Check config.js and Supabase setup: '+e.message;});

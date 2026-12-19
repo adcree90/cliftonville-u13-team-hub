@@ -38,21 +38,25 @@
         <button data-tab="squad">Squad</button>
         <button data-tab="stats">Stats</button>
         <button data-tab="table">League Table</button>
+        <button data-tab="sheets">Team Sheets</button>
         <button data-tab="admin">Add / Edit</button>
+        <button data-tab="profile">Profile</button>
       </nav>
-      <section id="passwordCard" class="card hidden">
-        <h2>Set a new password</h2>
-        <form id="passwordForm">
-          <label>New password <input id="newPassword" type="password" required minlength="6" autocomplete="new-password"></label>
-          <button>Save new password</button>
-          <p id="passwordMsg" class="muted"></p>
-        </form>
-      </section>
       <section id="tab-overview" class="tab card"></section>
       <section id="tab-fixtures" class="tab card hidden"></section>
       <section id="tab-squad" class="tab card hidden"></section>
       <section id="tab-stats" class="tab card hidden"></section>
       <section id="tab-table" class="tab card hidden"></section>
+      <section id="tab-sheets" class="tab card hidden">
+          <form id="entryForm" >
+            <h2>Team sheet</h2>
+            <p class="muted adminIntro">Pick a match, then set each player. Leave a player on Not in squad to keep them off the sheet. Saving updates the whole sheet.</p>
+            <label>Match <select id="entryMatch" required></select></label>
+            <div id="teamSheetRows"></div>
+            <button>Save team sheet</button>
+          </form>
+        <p id="sheetMsg" class="muted"></p>
+      </section>
       <section id="tab-admin" class="tab hidden">
         <div class="grid">
           <form id="playerForm" class="card">
@@ -79,15 +83,18 @@
             <label>Notes <textarea name="notes" rows="2"></textarea></label>
             <button>Save match</button>
           </form>
-          <form id="entryForm" class="card">
-            <h2>Team sheet</h2>
-            <p class="muted adminIntro">Pick a match, then set each player. Leave a player on Not in squad to keep them off the sheet. Saving updates the whole sheet.</p>
-            <label>Match <select id="entryMatch" required></select></label>
-            <div id="teamSheetRows"></div>
-            <button>Save team sheet</button>
-          </form>
         </div>
         <p id="adminMsg" class="muted"></p>
+      </section>
+      <section id="tab-profile" class="tab card hidden">
+        <h2>Profile</h2>
+        <p id="profileLine" class="muted"></p>
+        <form id="passwordForm">
+          <h3>Change password</h3>
+          <label>New password <input id="newPassword" type="password" required minlength="6" autocomplete="new-password"></label>
+          <button>Save new password</button>
+          <p id="passwordMsg" class="muted"></p>
+        </form>
       </section>
     </section>
   </main>

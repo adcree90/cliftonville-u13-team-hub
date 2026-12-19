@@ -39,3 +39,6 @@ tr.cliftonville{background:#fff0f3;font-weight:750}
   .row label{flex-basis:calc(50% - 5px)}
 }
 .sheetRow{border-top:1px solid var(--line);padding:12px 0}.sheetName{font-weight:800;font-size:17px}
+.sheetRow{padding:10px 0}.sheetGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.sheetGrid label{margin:4px 0;font-size:14px}.sheetRow .row label{margin:4px 0}
+#entryForm>button{position:sticky;bottom:12px;width:100%;padding:14px}
