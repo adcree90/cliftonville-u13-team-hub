@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cliftonville U13 Team Hub</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">Team Hub</p>
+      <h1 id="teamName">Cliftonville U13 NL</h1>
+      <p id="userLine" class="muted">Sign in to view fixtures, team sheets and stats.</p>
+    </div>
+    <button id="signOutBtn" class="ghost hidden">Sign out</button>
+  </header>
+  <main>
+    <section id="authCard" class="card">
+      <h2>Sign in</h2>
+      <form id="authForm">
+        <label>Email <input id="email" type="email" required autocomplete="email"></label>
+        <label>Password <input id="password" type="password" required autocomplete="current-password"></label>
+        <div class="row">
+          <button type="submit">Sign in</button>
+          <button type="button" id="signUpBtn" class="secondary">Create account</button>
+        </div>
+        <p id="authMsg" class="muted"></p>
+      </form>
+    </section>
+    <section id="app" class="hidden">
+      <nav class="tabs">
+        <button data-tab="overview" class="active">Overview</button>
+        <button data-tab="fixtures">Fixtures</button>
+        <button data-tab="squad">Squad</button>
+        <button data-tab="stats">Stats</button>
+        <button data-tab="table">League Table</button>
+        <button data-tab="admin">Add / Edit</button>
+      </nav>
+      <section id="tab-overview" class="tab card"></section>
+      <section id="tab-fixtures" class="tab card hidden"></section>
+      <section id="tab-squad" class="tab card hidden"></section>
+      <section id="tab-stats" class="tab card hidden"></section>
+      <section id="tab-table" class="tab card hidden"></section>
+      <section id="tab-admin" class="tab hidden">
+        <div class="grid">
+          <form id="playerForm" class="card">
+            <h2>Add player</h2>
+            <label>Name <input name="name" required></label>
+            <label>Shirt number <input name="shirt_number" type="number" min="1" max="99"></label>
+            <label>Position <input name="position" placeholder="GK, CB, CM, FWD"></label>
+            <label>Notes <textarea name="notes" rows="2"></textarea></label>
+            <button>Save player</button>
+          </form>
+          <form id="matchForm" class="card">
+            <h2>Add fixture / result</h2>
+            <label>Date <input name="match_date" type="date" required></label>
+            <label>Kick-off <input name="kickoff_time" type="time"></label>
+            <label>Type <select name="competition_type"><option value="league">League</option><option value="cup">Cup</option><option value="trophy">Trophy</option><option value="friendly">Friendly</option></select></label>
+            <label>Competition <input name="competition_name"></label>
+            <label>Round <input name="round"></label>
+            <label>Home team <input name="home_team" required></label>
+            <label>Away team <input name="away_team" required></label>
+            <div class="row"><label>Home score <input name="home_score" type="number" min="0"></label><label>Away score <input name="away_score" type="number" min="0"></label></div>
+            <label>Venue <input name="venue"></label>
+            <label>Status <select name="status"><option value="scheduled">Scheduled</option><option value="played">Played</option><option value="postponed">Postponed</option><option value="cancelled">Cancelled</option></select></label>
+            <label>Notes <textarea name="notes" rows="2"></textarea></label>
+            <button>Save match</button>
+          </form>
+          <form id="entryForm" class="card">
+            <h2>Add team-sheet entry</h2>
+            <label>Match <select name="match_id" id="entryMatch" required></select></label>
+            <label>Player <select name="player_id" id="entryPlayer" required></select></label>
+            <label>Role <select name="role"><option value="starter">Starter</option><option value="sub">Sub</option><option value="unused_sub">Unused sub</option></select></label>
+            <label>Position played <input name="position_played"></label>
+            <div class="row"><label>Minutes <input name="minutes" type="number" min="0"></label><label>Goals <input name="goals" type="number" min="0" value="0"></label><label>Assists <input name="assists" type="number" min="0" value="0"></label><label>Saves <input name="saves" type="number" min="0"></label></div>
+            <label class="check"><input name="clean_sheet" type="checkbox"> Clean sheet</label>
+            <label class="check"><input name="player_of_match" type="checkbox"> Player of the match</label>
+            <label>Notes <textarea name="notes" rows="2"></textarea></label>
+            <button>Save entry</button>
+          </form>
+          <form id="tableForm" class="card">
+            <h2>Add league-table row</h2>
+            <label>Position <input name="position" type="number" required></label>
+            <label>Team <input name="team_name" required></label>
+            <div class="row"><label>P <input name="played" type="number" value="0"></label><label>W <input name="wins" type="number" value="0"></label><label>D <input name="draws" type="number" value="0"></label><label>L <input name="losses" type="number" value="0"></label></div>
+            <div class="row"><label>GF <input name="goals_for" type="number" value="0"></label><label>GA <input name="goals_against" type="number" value="0"></label><label>Pts <input name="points" type="number" value="0"></label></div>
+            <label>Form <input name="form" placeholder="WWDLW"></label>
+            <label class="check"><input name="is_cliftonville" type="checkbox"> Cliftonville</label>
+            <button>Save table row</button>
+          </form>
+        </div>
+        <p id="adminMsg" class="muted"></p>
+      </section>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

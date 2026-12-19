@@ -1,0 +1,91 @@
+const cfg = window.TEAM_HUB_CONFIG || {};
+const supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+let state = { user:null, profile:null, players:[], matches:[], entries:[], table:[] };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = d => d ? new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : '';
+const canEdit = () => ['admin','editor'].includes(state.profile?.role);
+$('#teamName').textContent = cfg.teamName || 'Cliftonville U13 NL';
+
+async function loadAll(){
+  const [players,matches,entries,table] = await Promise.all([
+    supabaseClient.from('players').select('*').order('shirt_number',{nullsFirst:false}),
+    supabaseClient.from('matches').select('*').order('match_date',{ascending:true}),
+    supabaseClient.from('match_entries').select('*'),
+    supabaseClient.from('league_table').select('*').order('position')
+  ]);
+  for (const r of [players,matches,entries,table]) if (r.error) throw r.error;
+  state.players=players.data; state.matches=matches.data; state.entries=entries.data; state.table=table.data;
+  render();
+}
+async function refreshAuth(){
+  const {data:{session}} = await supabaseClient.auth.getSession();
+  state.user = session?.user || null;
+  $('#authCard').classList.toggle('hidden', !!state.user);
+  $('#app').classList.toggle('hidden', !state.user);
+  $('#signOutBtn').classList.toggle('hidden', !state.user);
+  if(!state.user){ $('#userLine').textContent='Sign in to view fixtures, team sheets and stats.'; return; }
+  const {data} = await supabaseClient.from('profiles').select('*').eq('id',state.user.id).single();
+  state.profile=data;
+  $('#userLine').textContent = `${state.user.email} · ${data?.role || 'viewer'}${canEdit()?' · can edit':' · view only'}`;
+  await loadAll();
+}
+function playerName(id){ return state.players.find(p=>p.id===id)?.name || 'Unknown'; }
+function matchLabel(m){ return `${fmtDate(m.match_date)} — ${m.home_team} v ${m.away_team}`; }
+function stats(){
+  const map = new Map(state.players.map(p=>[p.id,{...p,apps:0,starts:0,minutes:0,goals:0,assists:0,saves:0,clean:0,potm:0}]));
+  for(const e of state.entries){ const s=map.get(e.player_id); if(!s) continue;
+    if(e.role!=='unused_sub') s.apps++; if(e.role==='starter') s.starts++;
+    s.minutes+=e.minutes||0; s.goals+=e.goals||0; s.assists+=e.assists||0; s.saves+=e.saves||0;
+    if(e.clean_sheet)s.clean++; if(e.player_of_match)s.potm++; }
+  return [...map.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||b.apps-a.apps);
+}
+function render(){
+  const played=state.matches.filter(m=>m.status==='played');
+  const clif=played.map(m=>{const home=/Cliftonville/i.test(m.home_team);const gf=home?m.home_score:m.away_score;const ga=home?m.away_score:m.home_score;return{gf,ga};}).filter(x=>x.gf!=null);
+  const w=clif.filter(x=>x.gf>x.ga).length,d=clif.filter(x=>x.gf===x.ga).length,l=clif.filter(x=>x.gf<x.ga).length;
+  const next=state.matches.find(m=>m.status==='scheduled' && new Date(m.match_date)>=new Date(new Date().toDateString()));
+  const top=stats()[0];
+  $('#tab-overview').innerHTML=`<h2>Overview</h2><div class="kpis">
+    <div class="kpi"><b>${clif.length}</b><span>Played</span></div><div class="kpi"><b>${w}-${d}-${l}</b><span>W-D-L</span></div>
+    <div class="kpi"><b>${clif.reduce((a,x)=>a+x.gf,0)}</b><span>Goals for</span></div><div class="kpi"><b>${clif.reduce((a,x)=>a+x.ga,0)}</b><span>Goals against</span></div>
+    <div class="kpi"><b>${state.players.filter(p=>p.active).length}</b><span>Active squad</span></div></div>
+    <h3>Next fixture</h3>${next?matchHtml(next):'<p class="muted">No upcoming fixture entered.</p>'}
+    <h3>Top scorer</h3><p>${top?`${esc(top.name)} · ${top.goals} goals · ${top.assists} assists`:'No stats entered yet.'}</p>`;
+  $('#tab-fixtures').innerHTML=`<h2>Fixtures and results</h2>`+state.matches.map(matchHtml).join('');
+  $('#tab-squad').innerHTML=`<h2>Squad</h2><table><tr><th>#</th><th>Player</th><th>Position</th><th>Status</th></tr>${state.players.map(p=>`<tr><td>${p.shirt_number??''}</td><td>${esc(p.name)}</td><td>${esc(p.position||'')}</td><td>${p.active?'Active':'Inactive'}</td></tr>`).join('')}</table>`;
+  $('#tab-stats').innerHTML=`<h2>Player stats</h2><table><tr><th>Player</th><th>Apps</th><th>Starts</th><th>Mins</th><th>G</th><th>A</th><th>Saves</th><th>CS</th><th>POTM</th></tr>${stats().map(s=>`<tr><td>${esc(s.name)}</td><td>${s.apps}</td><td>${s.starts}</td><td>${s.minutes}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.saves}</td><td>${s.clean}</td><td>${s.potm}</td></tr>`).join('')}</table>`;
+  $('#tab-table').innerHTML=`<h2>League table</h2><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${state.table.map(r=>`<tr class="${r.is_cliftonville?'cliftonville':''}"><td>${r.position}</td><td>${esc(r.team_name)}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.goals_for}</td><td>${r.goals_against}</td><td>${r.goals_for-r.goals_against}</td><td>${r.points}</td><td>${esc(r.form||'')}</td></tr>`).join('')}</table>`;
+  $('#entryMatch').innerHTML=state.matches.map(m=>`<option value="${m.id}">${esc(matchLabel(m))}</option>`).join('');
+  $('#entryPlayer').innerHTML=state.players.filter(p=>p.active).map(p=>`<option value="${p.id}">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</option>`).join('');
+  document.querySelectorAll('#tab-admin form button').forEach(b=>b.disabled=!canEdit());
+  $('#adminMsg').textContent=canEdit()?'You can add records here. Editing existing records can be done in Supabase Table Editor, or extend these forms.':'View-only account. Ask an admin to make you an editor to add records.';
+}
+function matchHtml(m){
+  const entries=state.entries.filter(e=>e.match_id===m.id);
+  const score=(m.home_score!=null&&m.away_score!=null)?`${m.home_score}–${m.away_score}`:'v';
+  return `<article class="match"><span class="pill">${esc(m.competition_type)}</span> <span class="muted">${fmtDate(m.match_date)}${m.kickoff_time?' · '+m.kickoff_time.slice(0,5):''}${m.venue?' · '+esc(m.venue):''}</span>
+  <div class="score">${esc(m.home_team)} ${score} ${esc(m.away_team)}</div>
+  <div class="muted">${esc(m.competition_name||'')}${m.round?' · '+esc(m.round):''}</div>
+  ${entries.length?`<p><strong>Team sheet:</strong> ${entries.map(e=>`${esc(playerName(e.player_id))}${e.position_played?' ('+esc(e.position_played)+')':''}${e.goals?' ⚽×'+e.goals:''}`).join(', ')}</p>`:''}
+  ${m.notes?`<p>${esc(m.notes)}</p>`:''}</article>`;
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden')); $('#tab-'+b.dataset.tab).classList.remove('hidden');
+});
+$('#authForm').onsubmit=async e=>{e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$('#email').value,password:$('#password').value});$('#authMsg').textContent=error?error.message:'Signed in.';await refreshAuth();};
+$('#signUpBtn').onclick=async()=>{const {error}=await supabaseClient.auth.signUp({email:$('#email').value,password:$('#password').value});$('#authMsg').textContent=error?error.message:'Account created. Check email if confirmation is required, then sign in.';};
+$('#signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut();await refreshAuth();};
+function formData(form){const o=Object.fromEntries(new FormData(form).entries());for(const k in o){if(o[k]==='')o[k]=null;if(['shirt_number','home_score','away_score','minutes','goals','assists','saves','position','played','wins','draws','losses','goals_for','goals_against','points'].includes(k)&&o[k]!=null)o[k]=Number(o[k]);}return o;}
+async function insert(table,form){if(!canEdit())return alert('View-only account');const data=formData(form);
+  if(table==='match_entries'){data.clean_sheet=form.clean_sheet.checked;data.player_of_match=form.player_of_match.checked;}
+  if(table==='league_table'){data.is_cliftonville=form.is_cliftonville.checked;}
+  const {error}=await supabaseClient.from(table).upsert(data, table==='match_entries'?{onConflict:'match_id,player_id'}:undefined);
+  $('#adminMsg').textContent=error?error.message:'Saved.';if(!error){form.reset();await loadAll();}}
+$('#playerForm').onsubmit=e=>{e.preventDefault();insert('players',e.target);};
+$('#matchForm').onsubmit=e=>{e.preventDefault();insert('matches',e.target);};
+$('#entryForm').onsubmit=e=>{e.preventDefault();insert('match_entries',e.target);};
+$('#tableForm').onsubmit=e=>{e.preventDefault();insert('league_table',e.target);};
+supabaseClient.auth.onAuthStateChange(()=>refreshAuth());
+refreshAuth().catch(e=>{$('#authMsg').textContent='Check config.js and Supabase setup: '+e.message;});
