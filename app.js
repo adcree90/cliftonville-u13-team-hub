@@ -56,13 +56,38 @@ function render(){
   $('#tab-squad').innerHTML=`<h2>Squad</h2><div class="tableWrap"><table><tr><th>#</th><th>Player</th><th>Position</th><th>Status</th></tr>${state.players.map(p=>`<tr><td>${p.shirt_number??''}</td><td>${esc(p.name)}</td><td>${esc(p.position||'')}</td><td>${p.active?'Active':'Inactive'}</td></tr>`).join('')}</table></div>`;
   $('#tab-stats').innerHTML=`<h2>Player stats</h2><div class="tableWrap"><table><tr><th>Player</th><th>Apps</th><th>Starts</th><th>Mins</th><th>G</th><th>A</th><th>Saves</th><th>CS</th><th>POTM</th></tr>${stats().map(s=>`<tr><td>${esc(s.name)}</td><td>${s.apps}</td><td>${s.starts}</td><td>${s.minutes}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.saves}</td><td>${s.clean}</td><td>${s.potm}</td></tr>`).join('')}</table></div>`;
   $('#tab-table').innerHTML=`<h2>League table</h2><div class="tableWrap"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>${state.table.map(r=>`<tr class="${r.is_cliftonville?'cliftonville':''}"><td>${r.position}</td><td>${esc(r.team_name)}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.goals_for}</td><td>${r.goals_against}</td><td>${r.goals_for-r.goals_against}</td><td>${r.points}</td><td>${esc(r.form||'')}</td></tr>`).join('')}</table></div>`;
-  $('#entryMatch').innerHTML=state.matches.map(m=>`<option value="${m.id}">${esc(matchLabel(m))}</option>`).join('');
-  $('#entryPlayer').innerHTML=state.players.filter(p=>p.active).map(p=>`<option value="${p.id}">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</option>`).join('');
+  const em=$('#entryMatch'); const curMatch=em.value;
+  em.innerHTML=state.matches.map(m=>`<option value="${m.id}">${esc(matchLabel(m))}</option>`).join('');
+  if([...em.options].some(o=>o.value===curMatch)) em.value=curMatch;
+  renderTeamSheet();
   const pick=$('#playerPick'); const current=pick.value;
   pick.innerHTML='<option value="">New player</option>'+state.players.map(p=>`<option value="${p.id}">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</option>`).join('');
   pick.value=[...pick.options].some(o=>o.value===current)?current:'';
   document.querySelectorAll('#tab-admin form button').forEach(b=>b.disabled=!canEdit());
   $('#adminMsg').textContent=canEdit()?'Pick an existing player to edit them, or leave it on New player to add one. Team-sheet entries update automatically when you save the same match and player again.':'View-only account. Ask an admin to make you an editor to add records.';
+}
+function renderTeamSheet(){
+  const matchId=$('#entryMatch').value; const box=$('#teamSheetRows'); if(!box) return;
+  box.innerHTML=state.players.filter(p=>p.active).map(p=>{
+    const e=state.entries.find(x=>x.match_id===matchId&&x.player_id===p.id);
+    const sel=v=>e&&e.role===v?' selected':'';
+    return `<div class="sheetRow" data-player="${p.id}">
+      <div class="sheetName">${p.shirt_number?('#'+p.shirt_number+' '):''}${esc(p.name)}</div>
+      <div class="row">
+        <label>Role <select name="role"><option value="">Not in squad</option><option value="starter"${sel('starter')}>Starter</option><option value="sub"${sel('sub')}>Sub</option><option value="unused_sub"${sel('unused_sub')}>Unused sub</option></select></label>
+        <label>Position <input name="position_played" value="${esc(e?.position_played||p.position||'')}"></label>
+      </div>
+      <div class="row">
+        <label>Mins <input name="minutes" type="number" min="0" value="${e?.minutes??''}"></label>
+        <label>Goals <input name="goals" type="number" min="0" value="${e?.goals??0}"></label>
+        <label>Assists <input name="assists" type="number" min="0" value="${e?.assists??0}"></label>
+        <label>Saves <input name="saves" type="number" min="0" value="${e?.saves??''}"></label>
+      </div>
+      <div class="row">
+        <label class="check"><input name="clean_sheet" type="checkbox"${e?.clean_sheet?' checked':''}> Clean sheet</label>
+        <label class="check"><input name="player_of_match" type="checkbox"${e?.player_of_match?' checked':''}> Player of the match</label>
+      </div>
+    </div>`;}).join('');
 }
 function matchHtml(m){
   const entries=state.entries.filter(e=>e.match_id===m.id);
@@ -93,6 +118,20 @@ $('#playerForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return aler
   const {error}=await q;$('#adminMsg').textContent=error?error.message:(id?'Player updated.':'Player added.');
   if(!error){await loadAll();$('#playerPick').value=id;}};
 $('#matchForm').onsubmit=e=>{e.preventDefault();insert('matches',e.target);};
-$('#entryForm').onsubmit=e=>{e.preventDefault();insert('match_entries',e.target);};
+$('#entryMatch').onchange=renderTeamSheet;
+$('#entryForm').onsubmit=async e=>{e.preventDefault();if(!canEdit())return alert('View-only account');
+  const matchId=$('#entryMatch').value; const rows=[...document.querySelectorAll('.sheetRow')];
+  const keep=[],remove=[];
+  for(const r of rows){const role=r.querySelector('[name=role]').value;const pid=r.dataset.player;
+    if(!role){remove.push(pid);continue;}
+    const num=n=>{const v=r.querySelector(`[name=${n}]`).value;return v===''?null:Number(v);};
+    keep.push({match_id:matchId,player_id:pid,role,position_played:r.querySelector('[name=position_played]').value||null,
+      minutes:num('minutes'),goals:num('goals')??0,assists:num('assists')??0,saves:num('saves'),
+      clean_sheet:r.querySelector('[name=clean_sheet]').checked,player_of_match:r.querySelector('[name=player_of_match]').checked});}
+  let error=null;
+  if(keep.length){({error}=await supabaseClient.from('match_entries').upsert(keep,{onConflict:'match_id,player_id'}));}
+  if(!error&&remove.length){({error}=await supabaseClient.from('match_entries').delete().eq('match_id',matchId).in('player_id',remove));}
+  $('#adminMsg').textContent=error?error.message:`Team sheet saved. ${keep.length} players on the sheet.`;
+  if(!error){await loadAll();$('#entryMatch').value=matchId;renderTeamSheet();}};
 supabaseClient.auth.onAuthStateChange(()=>refreshAuth());
 refreshAuth().catch(e=>{$('#authMsg').textContent='Check config.js and Supabase setup: '+e.message;});

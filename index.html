@@ -71,16 +71,11 @@
             <button>Save match</button>
           </form>
           <form id="entryForm" class="card">
-            <h2>Add team-sheet entry</h2>
-            <label>Match <select name="match_id" id="entryMatch" required></select></label>
-            <label>Player <select name="player_id" id="entryPlayer" required></select></label>
-            <label>Role <select name="role"><option value="starter">Starter</option><option value="sub">Sub</option><option value="unused_sub">Unused sub</option></select></label>
-            <label>Position played <input name="position_played"></label>
-            <div class="row"><label>Minutes <input name="minutes" type="number" min="0"></label><label>Goals <input name="goals" type="number" min="0" value="0"></label><label>Assists <input name="assists" type="number" min="0" value="0"></label><label>Saves <input name="saves" type="number" min="0"></label></div>
-            <label class="check"><input name="clean_sheet" type="checkbox"> Clean sheet</label>
-            <label class="check"><input name="player_of_match" type="checkbox"> Player of the match</label>
-            <label>Notes <textarea name="notes" rows="2"></textarea></label>
-            <button>Save entry</button>
+            <h2>Team sheet</h2>
+            <p class="muted adminIntro">Pick a match, then set each player. Leave a player on Not in squad to keep them off the sheet. Saving updates the whole sheet.</p>
+            <label>Match <select id="entryMatch" required></select></label>
+            <div id="teamSheetRows"></div>
+            <button>Save team sheet</button>
           </form>
         </div>
         <p id="adminMsg" class="muted"></p>

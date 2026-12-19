@@ -38,3 +38,4 @@ tr.cliftonville{background:#fff0f3;font-weight:750}
   th,td{padding:8px 6px;font-size:14px}.score{font-size:18px}
   .row label{flex-basis:calc(50% - 5px)}
 }
+.sheetRow{border-top:1px solid var(--line);padding:12px 0}.sheetName{font-weight:800;font-size:17px}
