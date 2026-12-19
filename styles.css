@@ -42,3 +42,5 @@ tr.cliftonville{background:#fff0f3;font-weight:750}
 .sheetRow{padding:10px 0}.sheetGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
 .sheetGrid label{margin:4px 0;font-size:14px}.sheetRow .row label{margin:4px 0}
 #entryForm>button{position:sticky;bottom:12px;width:100%;padding:14px}
+.badge{width:76px;height:76px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#fff}
+@media(max-width:640px){.badge{width:58px;height:58px}}
