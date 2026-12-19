@@ -128,7 +128,7 @@ function render(){
   const clif=played.map(m=>{const home=/Cliftonville/i.test(m.home_team);const gf=home?m.home_score:m.away_score;const ga=home?m.away_score:m.home_score;return{gf,ga};}).filter(x=>x.gf!=null);
   const w=clif.filter(x=>x.gf>x.ga).length,d=clif.filter(x=>x.gf===x.ga).length,l=clif.filter(x=>x.gf<x.ga).length;
   const next=state.matches.find(m=>m.status==='scheduled' && new Date(m.match_date)>=new Date(new Date().toDateString()));
-  const top=stats()[0];
+  const top=stats().find(s=>s.goals>0);
   $('#tab-overview').innerHTML=`<h2>Overview</h2><div class="kpis">
     <div class="kpi"><b>${clif.length}</b><span>Played</span></div><div class="kpi"><b>${w}-${d}-${l}</b><span>W-D-L</span></div>
     <div class="kpi"><b>${clif.reduce((a,x)=>a+x.gf,0)}</b><span>Goals for</span></div><div class="kpi"><b>${clif.reduce((a,x)=>a+x.ga,0)}</b><span>Goals against</span></div>
