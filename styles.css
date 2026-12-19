@@ -50,3 +50,9 @@ tr.cliftonville{background:#fff0f3;font-weight:750}
 .slotStats label{margin:0;font-size:13px}.slotStats .check{grid-column:span 2}
 .removeSub{background:#eee;color:#111;padding:8px 12px}
 #addSubBtn{margin:6px 0 14px}
+.squadRow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.squadMain{min-width:0}.inlineEdit{flex:0 0 auto;text-align:right}
+.inlineEdit summary,.adder summary{cursor:pointer;font-weight:750;color:var(--red);padding:6px 0}
+.inlineEdit form{text-align:left;min-width:min(320px,78vw)}
+.adder{margin-top:16px;border-top:1px solid var(--line);padding-top:8px}
+.match.clickable{cursor:pointer}

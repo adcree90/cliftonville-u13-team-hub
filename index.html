@@ -38,8 +38,6 @@
         <button data-tab="squad">Squad</button>
         <button data-tab="stats">Stats</button>
         <button data-tab="table">League Table</button>
-        <button data-tab="sheets">Team Sheets</button>
-        <button data-tab="admin">Add / Edit</button>
         <button data-tab="profile">Profile</button>
       </nav>
       <section id="tab-overview" class="tab card"></section>
@@ -47,46 +45,7 @@
       <section id="tab-squad" class="tab card hidden"></section>
       <section id="tab-stats" class="tab card hidden"></section>
       <section id="tab-table" class="tab card hidden"></section>
-      <section id="tab-sheets" class="tab card hidden">
-          <form id="entryForm" >
-            <h2>Team sheet</h2>
-            <p class="muted adminIntro">Pick a match, choose the starting 9, add any subs, then fill in stats beside each player.</p>
-            <label>Match <select id="entryMatch" required></select></label>
-            <div id="teamSheetRows"></div>
-            <button type="button" id="addSubBtn" class="secondary">Add a sub</button>
-            <button>Save team sheet</button>
-          </form>
-        <p id="sheetMsg" class="muted"></p>
-      </section>
-      <section id="tab-admin" class="tab hidden">
-        <div class="grid">
-          <form id="playerForm" class="card">
-            <h2>Add or edit player</h2>
-            <label>Existing player <select id="playerPick"><option value="">New player</option></select></label>
-            <label>Name <input name="name" required></label>
-            <label>Shirt number <input name="shirt_number" type="number" min="1" max="99"></label>
-            <label>Position <input name="position" placeholder="GK, CB, CM, FWD"></label>
-            <label>Notes <textarea name="notes" rows="2"></textarea></label>
-            <button>Save player</button>
-          </form>
-          <form id="matchForm" class="card">
-            <h2>Add fixture / result</h2>
-            <label>Date <input name="match_date" type="date" required></label>
-            <label>Kick-off <input name="kickoff_time" type="time"></label>
-            <label>Type <select name="competition_type"><option value="league">League</option><option value="cup">Cup</option><option value="trophy">Trophy</option><option value="friendly">Friendly</option></select></label>
-            <label>Competition <input name="competition_name"></label>
-            <label>Round <input name="round"></label>
-            <label>Home team <input name="home_team" required></label>
-            <label>Away team <input name="away_team" required></label>
-            <div class="row"><label>Home score <input name="home_score" type="number" min="0"></label><label>Away score <input name="away_score" type="number" min="0"></label></div>
-            <label>Venue <input name="venue"></label>
-            <label>Status <select name="status"><option value="scheduled">Scheduled</option><option value="played">Played</option><option value="postponed">Postponed</option><option value="cancelled">Cancelled</option></select></label>
-            <label>Notes <textarea name="notes" rows="2"></textarea></label>
-            <button>Save match</button>
-          </form>
-        </div>
-        <p id="adminMsg" class="muted"></p>
-      </section>
+      <section id="tab-match" class="tab card hidden"></section>
       <section id="tab-profile" class="tab card hidden">
         <h2>Profile</h2>
         <p id="profileLine" class="muted"></p>
